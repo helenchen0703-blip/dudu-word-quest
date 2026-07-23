@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>嘟嘟的英语闯关 · Word Quest</title>
+<style>
+  :root{
+    --deep:#1E3A21; --forest:#2C5F2D; --moss:#8FB06B; --mossl:#E8F0DC;
+    --gold:#C99A3B; --goldl:#F6EBD3; --cream:#F4F1E9; --ink:#26302a; --muted:#6B7466;
+    --ok:#3E8E4F; --no:#C6603A; --white:#fff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,#20402a 0%,#2C5F2D 45%,#3a6f3a 100%);
+    color:var(--ink); min-height:100vh; display:flex; justify-content:center;
+  }
+  .app{width:100%; max-width:460px; min-height:100vh; display:flex; flex-direction:column; padding:16px 16px 28px;}
+  header{color:var(--white); text-align:center; padding:6px 0 14px;}
+  header .title{font-size:22px; font-weight:800; letter-spacing:.5px;}
+  header .sub{font-size:12px; color:#cfe0bc; margin-top:2px;}
+  .streak{display:inline-flex; align-items:center; gap:6px; margin-top:10px; background:rgba(255,255,255,.14);
+    padding:6px 14px; border-radius:20px; font-size:13px; font-weight:700; color:#fff;}
+  .card{background:var(--white); border-radius:20px; padding:20px; box-shadow:0 10px 30px rgba(0,0,0,.18);}
+  .screen{flex:1; display:flex; flex-direction:column; gap:14px; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  h2.sec{color:#fff; font-size:15px; margin:6px 2px 2px; font-weight:700;}
+  /* deck buttons */
+  .deck{display:flex; align-items:center; gap:14px; background:var(--white); border:none; width:100%;
+    border-radius:18px; padding:16px 18px; text-align:left; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.12);
+    transition:transform .1s;}
+  .deck:active{transform:scale(.98);}
+  .deck .emo{font-size:34px; width:46px; text-align:center;}
+  .deck .nm{font-size:18px; font-weight:800; color:var(--forest);}
+  .deck .ct{font-size:12px; color:var(--muted); margin-top:2px;}
+  .modechip{margin-left:auto; font-size:22px; color:var(--moss);}
+  .actions{display:flex; gap:12px; margin-top:4px;}
+  .btn{flex:1; border:none; border-radius:16px; padding:15px; font-size:16px; font-weight:800; cursor:pointer; transition:transform .1s, filter .1s;}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--gold); color:#fff;}
+  .btn.green{background:var(--forest); color:#fff;}
+  .btn.ghost{background:var(--mossl); color:var(--forest);}
+  .btn.lg{padding:17px; font-size:17px;}
+  .backrow{display:flex; align-items:center; justify-content:space-between; color:#fff; font-size:13px; padding:2px;}
+  .backrow button{background:rgba(255,255,255,.16); color:#fff; border:none; border-radius:14px; padding:8px 14px; font-size:14px; font-weight:700; cursor:pointer;}
+  .prog{height:8px; background:rgba(255,255,255,.25); border-radius:6px; overflow:hidden;}
+  .prog > i{display:block; height:100%; background:var(--gold); width:0; transition:width .3s;}
+  /* flashcard */
+  .flip{perspective:1200px; flex:1; display:flex;}
+  .flipInner{position:relative; width:100%; min-height:340px; transition:transform .5s; transform-style:preserve-3d;}
+  .flip.flipped .flipInner{transform:rotateY(180deg);}
+  .face{position:absolute; inset:0; backface-visibility:hidden; border-radius:22px; padding:26px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.18);}
+  .face.front{background:var(--white);}
+  .face.back{background:var(--mossl); transform:rotateY(180deg);}
+  .word{font-size:38px; font-weight:800; color:var(--forest); word-break:break-word;}
+  .ipa{color:var(--muted); font-size:16px; margin-top:8px;}
+  .pos{display:inline-block; margin-top:14px; background:var(--goldl); color:var(--gold); font-weight:800; font-size:13px; padding:4px 12px; border-radius:12px;}
+  .tap{position:absolute; bottom:16px; left:0; right:0; text-align:center; color:var(--muted); font-size:12px;}
+  .zh{font-size:30px; font-weight:800; color:var(--forest);}
+  .ex{margin-top:16px; font-size:16px; color:var(--ink); font-style:italic; line-height:1.5;}
+  .exzh{margin-top:6px; font-size:13px; color:var(--muted);}
+  .hint{margin-top:16px; font-size:13px; color:var(--gold); font-weight:700; background:#fff; padding:8px 12px; border-radius:12px;}
+  /* quiz */
+  .qwrap{flex:1; display:flex; flex-direction:column; gap:14px;}
+  .qprompt{background:#fff; border-radius:20px; padding:26px 20px; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.14);}
+  .qprompt .qword{font-size:34px; font-weight:800; color:var(--forest); word-break:break-word;}
+  .qprompt .qipa{color:var(--muted); font-size:14px; margin-top:6px;}
+  .qprompt .qask{font-size:13px; color:var(--gold); font-weight:800; margin-bottom:8px; letter-spacing:.5px;}
+  .opts{display:flex; flex-direction:column; gap:11px;}
+  .opt{background:#fff; border:2px solid #e6e3d8; border-radius:15px; padding:15px 16px; font-size:17px; font-weight:700;
+    color:var(--ink); cursor:pointer; text-align:left; transition:transform .08s;}
+  .opt:active{transform:scale(.98);}
+  .opt.ok{background:#e5f3e8; border-color:var(--ok); color:var(--ok);}
+  .opt.no{background:#f7e6df; border-color:var(--no); color:var(--no);}
+  .opt.dim{opacity:.5;}
+  .feed{text-align:center; font-size:14px; font-weight:700; min-height:20px; color:var(--muted);}
+  /* result */
+  .result{text-align:center; padding:20px;}
+  .result .big{font-size:52px;}
+  .result .score{font-size:22px; font-weight:800; color:var(--forest); margin-top:6px;}
+  .result .stars{font-size:30px; margin:8px 0;}
+  .result .msg{color:var(--muted); font-size:15px; margin:6px 0 4px; line-height:1.5;}
+  .task{background:var(--goldl); color:#8a6316; border-radius:14px; padding:12px 14px; font-size:14px; font-weight:700; margin-top:12px; line-height:1.5;}
+  .foot{color:#cfe0bc; text-align:center; font-size:11px; margin-top:14px;}
+  .spk{display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:50%;
+    border:none; background:var(--mossl); color:var(--forest); font-size:17px; cursor:pointer; vertical-align:middle; margin-left:10px;}
+  .spk:active{transform:scale(.88);}
+  .spk.sm{width:28px; height:28px; font-size:14px; margin-left:6px;}
+  .qprompt .spk{margin-top:8px;}
+  /* sentence practice */
+  .ta{width:100%; min-height:92px; border:2px solid #d9e2ce; border-radius:14px; padding:12px 14px; font-size:17px;
+    color:var(--ink); font-family:inherit; resize:vertical; outline:none; margin:10px 0;}
+  .ta:focus{border-color:var(--moss);}
+  .targ{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--goldl); border-radius:14px; padding:12px 14px;}
+  .targ .tw{font-size:22px; font-weight:800; color:var(--forest);}
+  .targ .tz{font-size:13px; color:var(--muted); margin-top:2px;}
+  .fnd{border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.55; margin-bottom:8px;}
+  .fnd.warn{background:#f7e6df; color:#8a3a24;}
+  .fnd.tip{background:#eef3e6; color:#46583a;}
+  .fnd.ok{background:#e5f3e8; color:#2c5f2d; font-weight:700;}
+  .lt{background:#eaf0f6; color:#2b4a63; border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.55; margin-bottom:8px;}
+  .savedItem{background:#fff; border:1px solid #eee; border-radius:12px; padding:10px 12px; margin-bottom:8px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">🐺 嘟嘟的英语闯关</div>
+    <div class="sub">Word Quest · 边玩边记单词</div>
+    <div class="streak" id="streak">🔥 连续打卡 <span id="streakN">0</span> 天</div>
+  </header>
+  <div id="root"></div>
+  <div class="foot">做对做错都没关系，能记住一点就是赢 · 加油嘟嘟！</div>
+</div>
+
+<script>
+const DECKS = {
+  wolf: { name:'本周 · 狼群 4 词', emoji:'🐺', words:[
+    {en:'strategy', ipa:'/ˈstrætədʒi/', pos:'n.', zh:'策略；战术', ex:'The wolves agreed on a strategy before the hunt.', exZh:'狼群在捕猎前定好了策略。', hint:'狼群捕猎前商量的“计划”。'},
+    {en:'instinct', ipa:'/ˈɪnstɪŋkt/', pos:'n.', zh:'本能；直觉', ex:'Hunting is not only instinct — wolves also learn.', exZh:'捕猎不只靠本能，狼也会学习。', hint:'天生就会、不用教。'},
+    {en:'loyalty', ipa:'/ˈlɔɪəlti/', pos:'n.', zh:'忠诚', ex:'Wolves show loyalty — they stay with an injured friend.', exZh:'狼很忠诚——会陪着受伤的同伴。', hint:'受伤了也不离开 = 忠诚。'},
+    {en:'cooperation', ipa:'/kəʊˌɒpəˈreɪʃən/', pos:'n.', zh:'合作', ex:'A wolf pack runs on cooperation.', exZh:'狼群靠合作运作。', hint:'co(共同)+operation(行动) = 一起做事。'},
+  ]},
+  octopus: { name:'章鱼精读 · 生词', emoji:'🐙', words:[
+    {en:'unusual', ipa:'/ʌnˈjuːʒuəl/', pos:'adj.', zh:'不寻常的；少见的', ex:'The octopus is a very unusual animal.', exZh:'章鱼是一种很不寻常的动物。', hint:'un-(不)+usual(平常)=不平常。'},
+    {en:'react', ipa:'/riˈækt/', pos:'v.', zh:'做出反应', ex:'Each arm can react to things by itself.', exZh:'每条手臂能自己做出反应。', hint:'re-(回)+act(行动)=回应。'},
+    {en:'disguise', ipa:'/dɪsˈɡaɪz/', pos:'n./v.', zh:'伪装；掩饰', ex:'The octopus is a master of disguise.', exZh:'章鱼是伪装大师。', hint:'dis-+guise，change样子把自己藏起来。'},
+    {en:'observation', ipa:'/ˌɒbzəˈveɪʃən/', pos:'n.', zh:'观察', ex:'Through careful observation, scientists learned a lot.', exZh:'通过仔细观察，科学家学到很多。', hint:'observe(观察)+-tion(名词)。'},
+    {en:'intelligent', ipa:'/ɪnˈtelɪdʒənt/', pos:'adj.', zh:'聪明的', ex:'Octopuses are very intelligent.', exZh:'章鱼非常聪明。', hint:'名词形式是 intelligence(智力)。'},
+    {en:'brain', ipa:'/breɪn/', pos:'n.', zh:'大脑', ex:'An octopus has nine brains!', exZh:'章鱼有九个大脑！', hint:'控制身体的器官。'},
+    {en:'control', ipa:'/kənˈtrəʊl/', pos:'v./n.', zh:'控制', ex:'The main brain controls its body.', exZh:'主脑控制它的身体。'},
+    {en:'master', ipa:'/ˈmɑːstə/', pos:'n.', zh:'大师；能手', ex:'It is a master of disguise.', exZh:'它是伪装大师。', hint:'某方面很厉害的人。'},
+    {en:'escape', ipa:'/ɪˈskeɪp/', pos:'v.', zh:'逃跑；逃脱', ex:'Octopuses can escape from boxes.', exZh:'章鱼能从盒子里逃出来。'},
+    {en:'solve', ipa:'/sɒlv/', pos:'v.', zh:'解决', ex:'It can solve a new problem it has never seen.', exZh:'它能解决没见过的新问题。'},
+  ]},
+  zhongkao: { name:'中考核心词 · 第 1 组', emoji:'📘', words:[
+    {en:'protect', ipa:'/prəˈtekt/', pos:'v.', zh:'保护', ex:'We should protect wild animals.', exZh:'我们应该保护野生动物。'},
+    {en:'environment', ipa:'/ɪnˈvaɪrənmənt/', pos:'n.', zh:'环境', ex:'Wolves live in a cold environment.', exZh:'狼生活在寒冷的环境里。'},
+    {en:'dangerous', ipa:'/ˈdeɪndʒərəs/', pos:'adj.', zh:'危险的', ex:'Some animals are dangerous.', exZh:'有些动物是危险的。'},
+    {en:'brave', ipa:'/breɪv/', pos:'adj.', zh:'勇敢的', ex:'Be brave and try again.', exZh:'勇敢一点，再试一次。'},
+    {en:'important', ipa:'/ɪmˈpɔːtənt/', pos:'adj.', zh:'重要的', ex:'Teamwork is important for wolves.', exZh:'团队合作对狼很重要。'},
+    {en:'decision', ipa:'/dɪˈsɪʒən/', pos:'n.', zh:'决定', ex:'The pack made a quick decision.', exZh:'狼群很快做了决定。'},
+    {en:'improve', ipa:'/ɪmˈpruːv/', pos:'v.', zh:'提高；改善', ex:'Reading aloud can improve your English.', exZh:'大声朗读能提高你的英语。'},
+    {en:'experience', ipa:'/ɪkˈspɪəriəns/', pos:'n.', zh:'经验；经历', ex:'Young wolves learn from experience.', exZh:'小狼从经历中学习。'},
+    {en:'imagine', ipa:'/ɪˈmædʒɪn/', pos:'v.', zh:'想象', ex:'Imagine you are the leader of the pack.', exZh:'想象你是狼群的头狼。'},
+    {en:'describe', ipa:'/dɪˈskraɪb/', pos:'v.', zh:'描述', ex:'Can you describe this animal?', exZh:'你能描述一下这个动物吗？'},
+    {en:'successful', ipa:'/səkˈsesfəl/', pos:'adj.', zh:'成功的', ex:'The hunt was successful.', exZh:'这次捕猎很成功。'},
+    {en:'knowledge', ipa:'/ˈnɒlɪdʒ/', pos:'n.', zh:'知识', ex:'Books give us knowledge.', exZh:'书本给我们知识。'},
+  ]},
+  zhongkao2: { name:'中考核心词 · 第 2 组', emoji:'📗', words:[
+    {en:'suggest', ipa:'/səˈdʒest/', pos:'v.', zh:'建议', ex:'I suggest reading every day.', exZh:'我建议每天阅读。'},
+    {en:'achieve', ipa:'/əˈtʃiːv/', pos:'v.', zh:'实现；达到', ex:'He worked hard to achieve his goal.', exZh:'他努力去实现目标。'},
+    {en:'provide', ipa:'/prəˈvaɪd/', pos:'v.', zh:'提供', ex:'The forest provides food for animals.', exZh:'森林为动物提供食物。'},
+    {en:'develop', ipa:'/dɪˈveləp/', pos:'v.', zh:'发展；培养', ex:'Reading helps you develop new skills.', exZh:'阅读帮你培养新技能。'},
+    {en:'prefer', ipa:'/prɪˈfɜː/', pos:'v.', zh:'更喜欢', ex:'I prefer dogs to cats.', exZh:'比起猫我更喜欢狗。'},
+    {en:'realize', ipa:'/ˈrɪəlaɪz/', pos:'v.', zh:'意识到', ex:'He realized his mistake.', exZh:'他意识到了自己的错误。'},
+    {en:'discover', ipa:'/dɪˈskʌvə/', pos:'v.', zh:'发现', ex:'Scientists discovered a new animal.', exZh:'科学家发现了一种新动物。'},
+    {en:'creative', ipa:'/kriˈeɪtɪv/', pos:'adj.', zh:'有创造力的', ex:'She is a creative writer.', exZh:'她是个有创造力的作者。'},
+    {en:'confident', ipa:'/ˈkɒnfɪdənt/', pos:'adj.', zh:'自信的', ex:'Be confident when you speak.', exZh:'说话时要自信。'},
+    {en:'polite', ipa:'/pəˈlaɪt/', pos:'adj.', zh:'有礼貌的', ex:'Always be polite to others.', exZh:'对别人要有礼貌。'},
+    {en:'respect', ipa:'/rɪˈspekt/', pos:'v./n.', zh:'尊重', ex:'We should respect nature.', exZh:'我们应该尊重自然。'},
+    {en:'accept', ipa:'/əkˈsept/', pos:'v.', zh:'接受', ex:'She accepted the invitation.', exZh:'她接受了邀请。'},
+  ]},
+  zhongkao3: { name:'中考核心词 · 第 3 组', emoji:'📙', words:[
+    {en:'express', ipa:'/ɪkˈspres/', pos:'v.', zh:'表达', ex:'Try to express your ideas clearly.', exZh:'试着清楚地表达你的想法。'},
+    {en:'prepare', ipa:'/prɪˈpeə/', pos:'v.', zh:'准备', ex:'Prepare for the exam early.', exZh:'早点为考试做准备。'},
+    {en:'receive', ipa:'/rɪˈsiːv/', pos:'v.', zh:'收到', ex:'I received a letter today.', exZh:'我今天收到一封信。'},
+    {en:'ordinary', ipa:'/ˈɔːdɪnəri/', pos:'adj.', zh:'普通的', ex:'It was an ordinary day.', exZh:'那是平常的一天。'},
+    {en:'courage', ipa:'/ˈkʌrɪdʒ/', pos:'n.', zh:'勇气', ex:'It takes courage to try.', exZh:'尝试需要勇气。'},
+    {en:'attention', ipa:'/əˈtenʃən/', pos:'n.', zh:'注意；专心', ex:'Pay attention in class.', exZh:'上课要专心。'},
+    {en:'pollution', ipa:'/pəˈluːʃən/', pos:'n.', zh:'污染', ex:'Pollution harms the environment.', exZh:'污染危害环境。'},
+    {en:'energy', ipa:'/ˈenədʒi/', pos:'n.', zh:'能量；精力', ex:'The sun gives us energy.', exZh:'太阳给我们能量。'},
+    {en:'future', ipa:'/ˈfjuːtʃə/', pos:'n.', zh:'未来', ex:'Think about your future.', exZh:'想想你的未来。'},
+    {en:'opinion', ipa:'/əˈpɪnjən/', pos:'n.', zh:'观点；看法', ex:'What is your opinion?', exZh:'你的看法是什么？'},
+    {en:'opportunity', ipa:'/ˌɒpəˈtjuːnəti/', pos:'n.', zh:'机会', ex:'This is a good opportunity.', exZh:'这是个好机会。'},
+    {en:'honest', ipa:'/ˈɒnɪst/', pos:'adj.', zh:'诚实的', ex:'An honest person tells the truth.', exZh:'诚实的人说真话。'},
+  ]},
+  morph: { name:'拆词武器库 · 词根词缀', emoji:'🧩', type:'morph', ct:'29 个前缀/后缀/词根 · 认一认 + 拆词闯关', words:[
+    {en:'co- / com-', pos:'前缀', zh:'共同；一起', ex:'cooperation, connect, community', exZh:'合作、连接、社区', hint:'看到 co-/com- 就想“一起”。'},
+    {en:'re-', pos:'前缀', zh:'再；重新；回', ex:'return, repeat, review', exZh:'返回、重复、复习', hint:'re- 常表示“又做一次 / 回来”。'},
+    {en:'un-', pos:'前缀', zh:'不；没有（否定）', ex:'unhappy, unknown, unsafe', exZh:'不开心、未知、不安全', hint:'un- 把词变成反义。'},
+    {en:'pre-', pos:'前缀', zh:'在…之前', ex:'prepare, preview, predict', exZh:'准备、预习、预测', hint:'pre- = 提前、事先。'},
+    {en:'dis-', pos:'前缀', zh:'否定；相反', ex:'disagree, dislike, disappear', exZh:'不同意、不喜欢、消失', hint:'dis- 表示“不 / 反过来”。'},
+    {en:'inter-', pos:'前缀', zh:'在…之间', ex:'international, internet, interact', exZh:'国际、互联网、互动', hint:'inter- = 相互、之间。'},
+    {en:'-tion / -sion', pos:'后缀', zh:'变名词（动作/状态）', ex:'cooperation, decision, information', exZh:'合作、决定、信息', hint:'看到 -tion 多半是名词。'},
+    {en:'-er / -or', pos:'后缀', zh:'表“人 / 做…者”', ex:'teacher, hunter, visitor', exZh:'老师、猎手、访客', hint:'-er/-or 常指“做某事的人”。'},
+    {en:'-ful', pos:'后缀', zh:'充满…的（形容词）', ex:'helpful, careful, powerful', exZh:'有帮助、细心、强大', hint:'-ful = full of，构成形容词。'},
+    {en:'-less', pos:'后缀', zh:'没有…的', ex:'hopeless, careless, useless', exZh:'无望、粗心、没用', hint:'-less = 没有，正好与 -ful 相反。'},
+    {en:'-able', pos:'后缀', zh:'可…的；能…的', ex:'comfortable, enjoyable, valuable', exZh:'舒适、愉快、有价值', hint:'-able = 能够 / 可以被。'},
+    {en:'-ly', pos:'后缀', zh:'变副词（…地）', ex:'quickly, slowly, quietly', exZh:'快速地、慢慢地、安静地', hint:'-ly 常把形容词变成副词。'},
+    {en:'port', pos:'词根', zh:'搬运；运送', ex:'import, export, transport', exZh:'进口、出口、运输', hint:'port = 搬运（airport 里也有它）。'},
+    {en:'struct', pos:'词根', zh:'建造；结构', ex:'construct, structure, instruct', exZh:'建造、结构、指导', hint:'struct = 建。'},
+    {en:'spect', pos:'词根', zh:'看；观察', ex:'inspect, respect, spectator', exZh:'检查、尊重、观众', hint:'spect = 看。'},
+    {en:'dict', pos:'词根', zh:'说；讲', ex:'predict, dictionary, dictation', exZh:'预测、词典、听写', hint:'dict = 说。'},
+    {en:'vis / vid', pos:'词根', zh:'看见；影像', ex:'vision, visible, video', exZh:'视力、可见的、视频', hint:'vis/vid = 看见。'},
+    {en:'in- / im-', pos:'前缀', zh:'不；无（否定）', ex:'invisible, impossible, incorrect', exZh:'看不见、不可能、不正确', hint:'in-/im- 也表示否定（invisible = 看不见）。'},
+    {en:'sub-', pos:'前缀', zh:'在…下面', ex:'submarine, subway, subject', exZh:'潜水艇、地铁、主题', hint:'sub- = 在下面（submarine 在海下）。'},
+    {en:'trans-', pos:'前缀', zh:'转移；穿过', ex:'transport, transfer, translate', exZh:'运输、转移、翻译', hint:'trans- = 从一边到另一边。'},
+    {en:'ex-', pos:'前缀', zh:'向外；出去', ex:'export, exit, expand', exZh:'出口、出去、扩张', hint:'ex- = 向外（exit 出口）。'},
+    {en:'-al', pos:'后缀', zh:'…的（形容词）', ex:'national, natural, personal', exZh:'国家的、自然的、个人的', hint:'-al 常把名词变成形容词。'},
+    {en:'-ment', pos:'后缀', zh:'变名词（行为/结果）', ex:'movement, development, agreement', exZh:'运动、发展、协议', hint:'-ment 把动词变成名词。'},
+    {en:'-ness', pos:'后缀', zh:'表“性质/状态”的名词', ex:'happiness, kindness, illness', exZh:'幸福、善良、疾病', hint:'-ness 把形容词变成名词。'},
+    {en:'-ous', pos:'后缀', zh:'有…性质的（形容词）', ex:'dangerous, famous, nervous', exZh:'危险的、有名的、紧张的', hint:'-ous 常构成形容词。'},
+    {en:'-ist', pos:'后缀', zh:'表“…家/…者”（专业的人）', ex:'scientist, artist, pianist', exZh:'科学家、艺术家、钢琴家', hint:'-ist = 从事某专业的人。'},
+    {en:'ject', pos:'词根', zh:'投；掷', ex:'project, reject, inject', exZh:'投射/项目、拒绝、注射', hint:'ject = 扔出去。'},
+    {en:'scrib / script', pos:'词根', zh:'写', ex:'describe, script, subscribe', exZh:'描写、剧本、订阅', hint:'scrib/script = 写。'},
+    {en:'tele', pos:'词根', zh:'远', ex:'telephone, television, telescope', exZh:'电话、电视、望远镜', hint:'tele = 远（telephone 远处传声）。'},
+  ]},
+};
+/* ---------- word pictures (emoji illustrations) ---------- */
+const PICS = {
+  strategy:'🗺️♟️', instinct:'🧬⚡', loyalty:'🐺❤️', cooperation:'🤝',
+  unusual:'🌟🐙', react:'⚡🖐️', disguise:'🥸🪨', observation:'🔬👀', intelligent:'🧠✨',
+  brain:'🧠', control:'🎮', master:'🏆🎓', escape:'🏃💨', solve:'🧩✅',
+  protect:'🛡️🐼', environment:'🌍🌿', dangerous:'⚠️🦈', brave:'🦁💪', important:'⭐❗',
+  decision:'🤔✅', improve:'📈💪', experience:'🎒🛤️', imagine:'💭🌈', describe:'🗣️📝',
+  successful:'🏆🎉', knowledge:'📚💡',
+  suggest:'💡🗣️', achieve:'🎯🏅', provide:'🤲🎁', develop:'🌱🌳', prefer:'❤️👉',
+  realize:'💡😮', discover:'🔍🗺️', creative:'🎨✨', confident:'😎💪', polite:'😊🙏',
+  respect:'🙇⭐', accept:'🤝📩',
+  express:'💬🎭', prepare:'🎒📝', receive:'📬🎁', ordinary:'🏠😐', courage:'🦁🔥',
+  attention:'👀❗', pollution:'🏭🌫️', energy:'⚡🔋', future:'🚀🔮', opinion:'💭🗣️',
+  opportunity:'🚪✨', honest:'😇✅',
+};
+Object.values(DECKS).forEach(d=>{ if(d.type!=='morph') d.words.forEach(w=>{ if(PICS[w.en]) w.pic=PICS[w.en]; }); });
+const TOTALWORDS = Object.values(DECKS).reduce((a,d)=>a+d.words.length,0);
+const ALL = Object.values(DECKS).filter(d=>d.type!=='morph').flatMap(d=>d.words);
+const root = document.getElementById('root');
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+/* ---------- pronunciation (browser text-to-speech) ---------- */
+let VOICE=null;
+function pickVoice(){
+  try{
+    const vs = window.speechSynthesis.getVoices() || [];
+    const en = vs.filter(v => /^en(-|_|$)/i.test(v.lang));   // 只用英文语音，避免中文语音读英文导致含混
+    if(!en.length) return;
+    const prefer = ['Google US English','Google UK English Female','Google UK English Male',
+      'Microsoft Aria','Microsoft Jenny','Microsoft Guy','Microsoft Zira','Microsoft David',
+      'Samantha','Daniel','Karen','Moira','Tessa','Serena'];
+    for(const name of prefer){ const m = en.find(v => v.name && v.name.indexOf(name)>=0); if(m){ VOICE=m; return; } }
+    const local = en.find(v => v.localService); // 本地语音通常更稳
+    VOICE = local || en[0];
+  }catch(e){}
+}
+if('speechSynthesis' in window){
+  pickVoice();
+  window.speechSynthesis.onvoiceschanged = pickVoice;  // 语音异步加载完成后再选一次
+}
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    if(!VOICE) pickVoice();
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='en-US'; u.rate=0.82; u.pitch=1; u.volume=1;
+    if(VOICE) u.voice=VOICE;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- streak (guarded) ---------- */
+function getStore(){ try{ return JSON.parse(localStorage.getItem('dudu_wq')||'{}'); }catch(e){ return {}; } }
+function setStore(o){ try{ localStorage.setItem('dudu_wq', JSON.stringify(o)); }catch(e){} }
+function dstr(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function refreshStreak(){ const s=getStore(); document.getElementById('streakN').textContent = s.count||0; }
+function markToday(){
+  const s=getStore(); const today=new Date(); const t=dstr(today);
+  if(s.last===t){ return s.count||1; }
+  const y=new Date(today.getTime()-86400000);
+  s.count = (s.last===dstr(y)) ? (s.count||0)+1 : 1;
+  s.last=t; setStore(s); refreshStreak(); return s.count;
+}
+/* ---------- learning records (persist across sessions) ---------- */
+function recordQuiz(key, sc, total, correctKeys){
+  const s=getStore();
+  s.quizzes = (s.quizzes||0) + 1;
+  s.correctTotal = (s.correctTotal||0) + sc;
+  s.best = s.best || {};
+  const pct = Math.round(sc/total*100);
+  if(s.best[key]==null || pct>s.best[key]) s.best[key]=pct;
+  const set = new Set(s.mastered||[]);
+  correctKeys.forEach(k=>set.add(k));
+  s.mastered = [...set];
+  setStore(s);
+}
+
+/* ---------- HOME ---------- */
+function home(){
+  root.innerHTML = '';
+  const s = document.createElement('div'); s.className='screen';
+  s.innerHTML = `<h2 class="sec">选一组开始 👇</h2>`;
+  Object.keys(DECKS).forEach(k=>{
+    const d=DECKS[k];
+    const b=document.createElement('button'); b.className='deck';
+    b.innerHTML=`<div class="emo">${d.emoji}</div><div><div class="nm">${d.name}</div>
+      <div class="ct">${d.ct || (d.words.length+' 个词 · 闪卡学习 + 闯关答题')}</div></div><div class="modechip">›</div>`;
+    b.onclick=()=>deckMenu(k);
+    s.appendChild(b);
+  });
+  const sb=document.createElement('button'); sb.className='btn green'; sb.style.marginTop='6px'; sb.style.width='100%';
+  sb.innerHTML='✍️ 造句练习 · 写一句，我帮你检查';
+  sb.onclick=()=>sentencePractice();
+  s.appendChild(sb);
+  const tip=document.createElement('div'); tip.className='card'; tip.style.marginTop='6px';
+  tip.style.padding='14px 16px'; tip.style.fontSize='13px'; tip.style.color='var(--muted)';
+  tip.innerHTML=`💡 小玩法：闪卡认词 → 闯关测词 → 造句练用词。每天玩一玩，打卡天数会一直涨 🔥`;
+  s.appendChild(tip);
+  const rec=document.createElement('button'); rec.className='btn ghost'; rec.style.marginTop='4px';
+  rec.textContent='📊 查看我的学习记录';
+  rec.onclick=records;
+  s.appendChild(rec);
+  root.appendChild(s); refreshStreak();
+}
+/* ---------- RECORDS ---------- */
+function records(){
+  const s=getStore();
+  const mastered=(s.mastered||[]).length;
+  root.innerHTML='';
+  const sc=document.createElement('div'); sc.className='screen';
+  let rows='';
+  Object.keys(DECKS).forEach(k=>{ const d=DECKS[k];
+    const b=(s.best&&s.best[k]!=null)?s.best[k]+'%':'—';
+    rows+=`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee;">
+      <span style="color:var(--ink);font-weight:600;font-size:14px;">${d.emoji} ${d.name}</span>
+      <span style="color:var(--forest);font-weight:800;">${b}</span></div>`; });
+  sc.innerHTML=`
+    <div class="backrow"><button onclick="home()">‹ 返回</button><span>📊 我的学习记录</span><span></span></div>
+    <div class="card">
+      <div style="display:flex;gap:8px;text-align:center;">
+        <div style="flex:1;"><div style="font-size:28px;font-weight:800;color:var(--gold);">${s.count||0}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">连续打卡(天) 🔥</div></div>
+        <div style="flex:1;"><div style="font-size:28px;font-weight:800;color:var(--forest);">${s.quizzes||0}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">闯关次数 🎮</div></div>
+        <div style="flex:1;"><div style="font-size:28px;font-weight:800;color:var(--moss);">${mastered}<span style="font-size:15px;color:var(--muted);">/${TOTALWORDS}</span></div><div style="font-size:11px;color:var(--muted);margin-top:2px;">学会的词 ✅</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:800;color:var(--forest);margin-bottom:4px;">🏆 各组最好成绩</div>
+      ${rows}
+    </div>
+    <div style="text-align:center;margin-top:2px;">
+      <span style="font-size:11px;color:var(--muted);">记录自动保存在这台设备上 · </span>
+      <button id="reset" style="background:none;border:none;color:var(--muted);font-size:11px;text-decoration:underline;cursor:pointer;padding:2px;">清空记录</button>
+    </div>`;
+  root.appendChild(sc);
+  let armed=false; const rb=document.getElementById('reset');
+  rb.onclick=()=>{ if(!armed){ armed=true; rb.textContent='再点一次 = 确定清空'; rb.style.color='var(--no)'; }
+    else{ setStore({}); refreshStreak(); records(); } };
+}
+
+/* ---------- SENTENCE PRACTICE + auto-correction ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let TARGET=null;
+function newTarget(){ TARGET = ALL[Math.floor(Math.random()*ALL.length)]; }
+
+function localCheck(text, targetWord){
+  const issues=[]; const t=text.trim();
+  if(/^[a-z]/.test(t)) issues.push({level:'tip', text:'句子开头第一个字母要大写。'});
+  if(!/[.!?]$/.test(t)) issues.push({level:'tip', text:'句子结尾要有标点（. ? !）。'});
+  if(/\bi\b/.test(t)) issues.push({level:'warn', text:'“我” = I，任何位置都要大写。'});
+  const vv=t.match(/\bvery\s+(like|love|want|enjoy|hate|need|miss)\b/i);
+  if(vv) issues.push({level:'warn', text:'“'+vv[0]+'”：very 不能直接修饰动词 → 用 really '+vv[1].toLowerCase()+'，或 '+vv[1].toLowerCase()+' … very much。'});
+  const th=t.match(/\bthere\s+(have|has)\b/i);
+  if(th) issues.push({level:'warn', text:'“there '+th[1]+'”：表示“有”要用 there is / there are，不是 have。'});
+  if(/\b(although|though)\b/i.test(t) && /\bbut\b/i.test(t)) issues.push({level:'warn', text:'although / though 和 but 不能同时出现，只留一个。'});
+  if(/\bbecause\b/i.test(t) && /\bso\b/i.test(t)) issues.push({level:'warn', text:'because 和 so 不能一起用（“因为…所以…”英文只留一个）。'});
+  if(/\bI\s+(is|are)\b/.test(t)) issues.push({level:'warn', text:'I 要配 am（I am …）。'});
+  if(/\b(he|she|it)\s+are\b/i.test(t)) issues.push({level:'warn', text:'he / she / it 是单数，be 动词用 is。'});
+  if(/\b(we|they|you)\s+is\b/i.test(t)) issues.push({level:'warn', text:'we / they / you 是复数，be 动词用 are。'});
+  const av=t.match(/\ba\s+([aeiou][a-z]+)/i);
+  if(av && !/\ba\s+(uni|use|user|euro|one|ewe)/i.test(av[0])) issues.push({level:'tip', text:'“a '+av[1]+'”：元音开头的词前面一般用 an。'});
+  const anc=t.match(/\ban\s+([bcdfgjklmnpqrstvwxyz][a-z]+)/i);
+  if(anc && !/\ban\s+(hour|honest|honou?r)/i.test(anc[0])) issues.push({level:'tip', text:'“an '+anc[1]+'”：辅音开头的词前面一般用 a。'});
+  if(targetWord){ const w=targetWord.toLowerCase(); const stem=w.length>4?w.slice(0,w.length-2):w;
+    if(t.toLowerCase().indexOf(stem)<0) issues.push({level:'tip', text:'别忘了用上今天的词 “'+targetWord+'” 哦。'}); }
+  return issues;
+}
+
+async function ltCheck(text){
+  try{
+    const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+      body:'language=en-US&text='+encodeURIComponent(text)});
+    if(!r.ok) return null;
+    const j=await r.json();
+    return (j.matches||[]).slice(0,6).map(m=>({
+      bad:text.substr(m.offset,m.length),
+      fix:(m.replacements&&m.replacements[0])?m.replacements[0].value:'',
+      msg:m.shortMessage||m.message||'' }));
+  }catch(e){ return null; }
+}
+
+function sentencePractice(){
+  if(!TARGET) newTarget();
+  root.innerHTML=''; const s=document.createElement('div'); s.className='screen';
+  s.innerHTML=`
+    <div class="backrow"><button onclick="home()">‹ 返回</button><span>✍️ 造句练习</span>
+      <button id="mine">📖 我的句子</button></div>
+    <div class="card">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">用这个词造一句英文，写完点“检查”，我帮你看看哪里可以改 👇</div>
+      <div class="targ">
+        <div><div class="tw">${TARGET.en} <button class="spk sm" id="twSpk" type="button">🔊</button></div><div class="tz">${TARGET.pos||''} ${esc(TARGET.zh)}</div></div>
+        <button class="btn ghost" id="newT" style="flex:0 0 auto;padding:9px 12px;font-size:13px;">换一个词</button>
+      </div>
+      <textarea class="ta" id="ta" placeholder="在这里写英文句子…"></textarea>
+      <div class="actions"><button class="btn primary" id="chk">🔍 检查我的句子</button></div>
+      <div id="res" style="margin-top:12px;"></div>
+    </div>`;
+  root.appendChild(s);
+  document.getElementById('twSpk').onclick=()=>speak(TARGET.en);
+  document.getElementById('newT').onclick=()=>{ newTarget(); sentencePractice(); };
+  document.getElementById('mine').onclick=()=>mySentences();
+  document.getElementById('chk').onclick=()=>doCheck();
+}
+
+async function doCheck(){
+  const text=document.getElementById('ta').value.trim();
+  const res=document.getElementById('res');
+  if(!text){ res.innerHTML=`<div class="fnd warn">先写一句英文吧 ✍️</div>`; return; }
+  const issues=localCheck(text, TARGET?TARGET.en:'');
+  let html='';
+  if(issues.length===0){ html+=`<div class="fnd ok">🎉 本地检查没发现明显问题，很棒！</div>`; }
+  else { issues.forEach(it=>{ html+=`<div class="fnd ${it.level}">${it.level==='warn'?'⚠️ ':'💡 '}${it.text}</div>`; }); }
+  html+=`<div id="ltbox" class="lt">🔎 联网深度检查中…</div>`;
+  html+=`<div class="actions" style="margin-top:6px;"><button class="btn ghost" id="save">💾 保存这句给老师看</button></div>`;
+  html+=`<div style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px;">自动检查可能不完全准确，老师还会再帮你看一眼 🌿</div>`;
+  res.innerHTML=html;
+  document.getElementById('save').onclick=()=>saveSentence(text, issues.length);
+  const lt=await ltCheck(text);
+  const box=document.getElementById('ltbox'); if(!box) return;
+  if(lt===null){ box.innerHTML='🔎 联网深度检查暂时用不了（本地检查已经完成啦）。'; }
+  else if(lt.length===0){ box.innerHTML='🔎 深度检查：没发现其他问题 👍'; }
+  else { box.innerHTML='🔎 <b>深度检查建议：</b>'+lt.map(m=>
+      `<div style="margin-top:6px;">• ${m.bad?('“'+esc(m.bad)+'”'):''}${m.fix?(' → 建议 “<b>'+esc(m.fix)+'</b>”'):''}`+
+      `${m.msg?('<br><span style="color:#5a7089;">'+esc(m.msg)+'</span>'):''}</div>`).join(''); }
+}
+
+function saveSentence(text, issueCount){
+  const st=getStore(); st.sentences=st.sentences||[];
+  st.sentences.unshift({ w:TARGET?TARGET.en:'', t:text, d:dstr(new Date()), issues:issueCount });
+  st.sentences=st.sentences.slice(0,60); setStore(st);
+  const b=document.getElementById('save'); if(b){ b.textContent='✓ 已保存'; b.disabled=true; b.style.opacity='.6'; }
+}
+
+function mySentences(){
+  const st=getStore(); const list=st.sentences||[];
+  root.innerHTML=''; const s=document.createElement('div'); s.className='screen';
+  const items = list.length ? list.map(x=>
+    `<div class="savedItem"><div style="font-size:12px;color:var(--muted);">${x.d} · 用了 <b style="color:var(--forest);">${esc(x.w||'')}</b></div>
+     <div style="font-size:16px;color:var(--ink);margin-top:4px;">${esc(x.t)}</div></div>`).join('')
+    : `<div class="fnd tip">还没有保存的句子，去造句练习写一句吧 ✍️</div>`;
+  s.innerHTML=`<div class="backrow"><button onclick="sentencePractice()">‹ 返回</button><span>📖 我造过的句子</span><span></span></div>
+    <div style="color:#cfe0bc;font-size:12px;text-align:center;margin-bottom:8px;">下节课把这些句子读给老师听 🌿</div>${items}`;
+  root.appendChild(s);
+}
+function deckMenu(key){
+  const d=DECKS[key];
+  root.innerHTML='';
+  const s=document.createElement('div'); s.className='screen';
+  s.innerHTML=`
+    <div class="backrow"><button onclick="home()">‹ 返回</button><span>${d.emoji} ${d.name}</span><span></span></div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:40px;">${d.emoji}</div>
+      <div style="font-size:20px;font-weight:800;color:var(--forest);margin-top:6px;">${d.name}</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px;">${d.words.length} ${d.type==='morph'?'个词根/词缀':'个词'}</div>
+    </div>
+    ${d.type==='morph'?`<div class="card" style="padding:14px 16px;font-size:13px;color:var(--muted);line-height:1.5;">🔎 这是“猜词三步法”第一步的武器：碰到长单词，先找出你认识的<b>词根 / 前缀 / 后缀</b>，就能猜个八九不离十。</div>`:''}
+    <div class="actions">
+      <button class="btn green lg" id="fc">${d.type==='morph'?'📇 认一认':'📇 闪卡学习'}</button>
+      <button class="btn primary lg" id="qz">${d.type==='morph'?'🎮 拆词闯关':'🎮 闯关答题'}</button>
+    </div>`;
+  root.appendChild(s);
+  document.getElementById('fc').onclick=()=>flash(key,0);
+  document.getElementById('qz').onclick=()=>quizStart(key);
+}
+
+/* ---------- FLASHCARDS ---------- */
+function flash(key, idx){
+  const deck=DECKS[key]; const isMorph=deck.type==='morph';
+  const words=deck.words; const w=words[idx];
+  root.innerHTML='';
+  const s=document.createElement('div'); s.className='screen';
+  const backEx = isMorph
+    ? `<div style="font-size:12px;font-weight:800;color:var(--gold);margin-top:14px;letter-spacing:1px;">例词</div>
+       <div class="ex" style="font-style:normal;margin-top:4px;">${w.ex}</div><div class="exzh">${w.exZh}</div>`
+    : `<div class="ex">“${w.ex}” <button class="spk sm" id="spkEx" type="button">🔊</button></div><div class="exzh">${w.exZh}</div>`;
+  s.innerHTML=`
+    <div class="backrow"><button onclick="deckMenu('${key}')">‹ 返回</button>
+      <span>${idx+1} / ${words.length}</span><span></span></div>
+    <div class="prog"><i style="width:${(idx+1)/words.length*100}%"></i></div>
+    <div class="flip" id="flip">
+      <div class="flipInner">
+        <div class="face front">
+          ${w.pic?`<div style="font-size:54px;line-height:1.1;margin-bottom:10px;">${w.pic}</div>`:''}
+          <div class="word">${w.en}${isMorph?'':`<button class="spk" id="spkWord" type="button">🔊</button>`}</div>${w.ipa?`<div class="ipa">${w.ipa}</div>`:''}
+          <div class="pos">${w.pos}</div><div class="tap">${isMorph?'点一下看含义和例词 👆':'点小喇叭听发音 · 点卡片看中文 👆'}</div>
+        </div>
+        <div class="face back">
+          <div class="zh">${w.pic?`<span style="font-size:26px;margin-right:6px;">${w.pic}</span>`:''}${w.zh}</div>
+          ${backEx}
+          ${w.hint?`<div class="hint">${isMorph?'用法':'记忆点'}：${w.hint}</div>`:''}
+          <div class="tap">再点一下翻回去 🔁</div>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="prev">‹ 上一个</button>
+      <button class="btn green" id="next">${idx===words.length-1?'完成 ✓':'下一个 ›'}</button>
+    </div>`;
+  root.appendChild(s);
+  const flip=document.getElementById('flip');
+  flip.onclick=()=>flip.classList.toggle('flipped');
+  const sw=document.getElementById('spkWord'); if(sw) sw.onclick=(e)=>{ e.stopPropagation(); speak(w.en); };
+  const se=document.getElementById('spkEx'); if(se) se.onclick=(e)=>{ e.stopPropagation(); speak(w.ex); };
+  if(!isMorph) speak(w.en);
+  document.getElementById('prev').onclick=()=>{ if(idx>0) flash(key,idx-1); };
+  document.getElementById('next').onclick=()=>{ idx===words.length-1 ? deckMenu(key) : flash(key,idx+1); };
+}
+
+/* ---------- QUIZ ---------- */
+let QZ=null;
+function quizStart(key){
+  const deck=DECKS[key]; const words=deck.words;
+  const isMorph = deck.type==='morph';
+  const source = isMorph ? words : ALL;
+  const n = Math.min(words.length, 8);
+  const picks = shuffle(words).slice(0,n);
+  QZ={ key, isMorph, qs:picks.map(w=>makeQ(w, source)), i:0, score:0, answered:false, correct:[] };
+  renderQ();
+}
+function makeQ(w, source){
+  const toZh = Math.random()<0.5;
+  const pool = shuffle(source.filter(x=>x.en!==w.en && x.zh!==w.zh)).slice(0,3);
+  const opts = shuffle([w, ...pool]);
+  return { w, toZh, opts };
+}
+function renderQ(){
+  const q=QZ.qs[QZ.i]; QZ.answered=false;
+  root.innerHTML='';
+  const s=document.createElement('div'); s.className='screen';
+  const ask = QZ.isMorph
+    ? (q.toZh ? '它表示什么意思？' : '哪个词根 / 词缀是它？')
+    : (q.toZh ? '这个词是什么意思？' : '哪个是它的英文？');
+  const promptMain = q.toZh
+    ? `<div class="qword">${q.w.en}</div>${q.w.ipa?`<div class="qipa">${q.w.ipa}</div>`:''}${QZ.isMorph?'':`<button class="spk" id="spkQ" type="button">🔊</button>`}`
+    : `<div class="qword">${q.w.zh}</div>`;
+  s.innerHTML=`
+    <div class="backrow"><button onclick="quitQuiz()">‹ 退出</button>
+      <span>第 ${QZ.i+1} / ${QZ.qs.length} 题</span><span>⭐ ${QZ.score}</span></div>
+    <div class="prog"><i style="width:${QZ.i/QZ.qs.length*100}%"></i></div>
+    <div class="qwrap">
+      <div class="qprompt"><div class="qask">${ask}</div>${promptMain}</div>
+      <div class="opts" id="opts"></div>
+      <div class="feed" id="feed"></div>
+    </div>`;
+  root.appendChild(s);
+  const box=document.getElementById('opts');
+  q.opts.forEach(o=>{
+    const b=document.createElement('button'); b.className='opt';
+    b.textContent = q.toZh ? o.zh : o.en;
+    b.onclick=()=>pick(b,o,q);
+    box.appendChild(b);
+  });
+  const sq=document.getElementById('spkQ'); if(sq){ sq.onclick=()=>speak(q.w.en); if(q.toZh) speak(q.w.en); }
+}
+function pick(btn, chosen, q){
+  if(QZ.answered) return; QZ.answered=true;
+  const correct = chosen.en===q.w.en;
+  const feed=document.getElementById('feed');
+  const all=[...document.querySelectorAll('.opt')];
+  all.forEach(b=>{
+    const label=b.textContent;
+    const isRight = label===(q.toZh?q.w.zh:q.w.en);
+    if(isRight) b.classList.add('ok');
+    else b.classList.add('dim');
+    b.style.pointerEvents='none';
+  });
+  if(correct){ QZ.score++; QZ.correct.push(QZ.key+':'+q.w.en); feed.textContent='✅ 答对啦！'; feed.style.color='var(--ok)'; }
+  else{ btn.classList.remove('dim'); btn.classList.add('no');
+    feed.innerHTML='再看一眼～ 正确答案是 <b>'+(q.toZh?q.w.zh:q.w.en)+'</b>'; feed.style.color='var(--no)'; }
+  setTimeout(()=>{ QZ.i++; QZ.i>=QZ.qs.length ? result() : renderQ(); }, correct?750:1500);
+}
+function quitQuiz(){ deckMenu(QZ.key); }
+function result(){
+  const total=QZ.qs.length, sc=QZ.score, pct=sc/total;
+  const streak=markToday();
+  recordQuiz(QZ.key, sc, total, QZ.correct);
+  const stars = pct>=0.9?'⭐⭐⭐':pct>=0.6?'⭐⭐':pct>0?'⭐':'✨';
+  const msg = pct>=0.9?'太厉害了，几乎全对！' : pct>=0.6?'很不错，继续保持！' : '有进步空间，再玩一遍会更熟～';
+  const isWolf = QZ.key==='wolf';
+  root.innerHTML='';
+  const s=document.createElement('div'); s.className='screen';
+  s.innerHTML=`
+    <div class="card result">
+      <div class="big">🎉</div>
+      <div class="score">得分 ${sc} / ${total}</div>
+      <div class="stars">${stars}</div>
+      <div class="msg">${msg}</div>
+      <div class="msg">🔥 连续打卡 <b>${streak}</b> 天！</div>
+      ${isWolf?`<div class="task">📩 作业小任务：用你今天最记得的一个词，造一句话发给老师（可以用动物或游戏的话题哦）。</div>`:''}
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="again">🔁 再来一次</button>
+      <button class="btn green" id="hm">🏠 回首页</button>
+    </div>`;
+  root.appendChild(s);
+  document.getElementById('again').onclick=()=>quizStart(QZ.key);
+  document.getElementById('hm').onclick=()=>home();
+  refreshStreak();
+}
+
+home();
+</script>
+</body>
+</html>
